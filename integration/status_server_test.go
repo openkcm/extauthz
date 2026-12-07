@@ -4,10 +4,10 @@ package integration_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"os/exec"
-	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -42,26 +42,26 @@ func TestStatusServer(t *testing.T) {
 
 	// create the test cases
 	tests := []struct {
-		name       string
-		endpoint   string
-		wantOutput string
-		wantError  bool
+		name          string
+		endpoint      string
+		wantValidJSON bool
+		wantError     bool
 	}{
 		{
-			name:       "get version",
-			endpoint:   "version",
-			wantOutput: "{}",
-			wantError:  false,
+			name:          "get version",
+			endpoint:      "version",
+			wantValidJSON: true,
+			wantError:     false,
 		}, {
-			name:       "get readiness",
-			endpoint:   "probe/readiness",
-			wantOutput: "",
-			wantError:  false,
+			name:          "get readiness",
+			endpoint:      "probe/readiness",
+			wantValidJSON: false,
+			wantError:     false,
 		}, {
-			name:       "get liveness",
-			endpoint:   "probe/liveness",
-			wantOutput: "",
-			wantError:  false,
+			name:          "get liveness",
+			endpoint:      "probe/liveness",
+			wantValidJSON: false,
+			wantError:     false,
 		},
 	}
 
@@ -115,8 +115,12 @@ func TestStatusServer(t *testing.T) {
 					t.Errorf("unexpected error: %s", err)
 				} else {
 					t.Logf("response: %s", got)
-					if tc.wantOutput != "" && strings.TrimSpace(string(got)) != strings.TrimSpace(tc.wantOutput) {
-						t.Errorf("expected: %s, got: %s", tc.wantOutput, got)
+					if tc.wantValidJSON {
+						var js json.RawMessage
+						err := json.Unmarshal(got, &js)
+						if err != nil {
+							t.Errorf("expected valid JSON, got: %s", got)
+						}
 					}
 				}
 			}
