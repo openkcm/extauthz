@@ -14,7 +14,7 @@ import (
 
 	envoyauth "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	slogctx "github.com/veqryn/slog-context"
-	semconv "go.opentelemetry.io/otel/semconv/v1.41.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 )
 
 const (
@@ -185,7 +185,7 @@ func (srv *Server) Check(ctx context.Context, req *envoyauth.CheckRequest) (*env
 	switch result.is {
 	case ALLOWED:
 		headersToAdd, headersToRemove := replacementTraceHeaders(ctx, headers)
-		headersToRemove = append(headersToRemove, HeaderForwardedClientCert)
+		headersToRemove = append(headersToRemove, HeaderForwardedClientCert, auth.HeaderClientData, auth.HeaderClientDataSignature)
 
 		if srv.clientDataSigner == nil {
 			span.SetStatus(codes.Ok, "")
